@@ -42,6 +42,15 @@ export function TextInput({
   );
 }
 
+// <input type="date"> only accepts YYYY-MM-DD and silently shows blank for
+// anything else. A timestamp column comes back from Supabase as
+// "2025-03-14T00:00:00+00:00"; showing that as blank made the date look unsaved,
+// and the next save then posted the blank and erased it. Keep just the date.
+export function toDateInputValue(value: string | null | undefined): string {
+  const match = value ? /^\d{4}-\d{2}-\d{2}/.exec(value) : null;
+  return match ? match[0] : "";
+}
+
 export function DateInput({
   label,
   name,
@@ -60,7 +69,7 @@ export function DateInput({
         id={name}
         name={name}
         type="date"
-        defaultValue={defaultValue ?? ""}
+        defaultValue={toDateInputValue(defaultValue)}
         className={INPUT_CLASS}
       />
     </div>

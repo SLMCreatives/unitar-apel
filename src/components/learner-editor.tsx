@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  startTransition,
   useActionState,
   useCallback,
   useContext,
@@ -27,7 +28,7 @@ type EditorContext = {
     action: (formData: FormData) => void;
     onInput: React.FormEventHandler;
     onChange: React.FormEventHandler;
-    onSubmit: React.FormEventHandler;
+    onSubmit: React.FormEventHandler<HTMLFormElement>;
   };
 };
 
@@ -118,9 +119,25 @@ export function LearnerEditor({
     setDirty(true);
   }, []);
 
-  const onSubmit = useCallback(() => {
-    submittedSeq.current = editSeq.current;
-  }, []);
+  // Submits through the action ourselves rather than letting <form action>
+  // do it. React 19 resets a form after its action finishes, and a reset puts
+  // every <select> back to the option it had when the page first loaded:
+  // React only applies a select's defaultValue on mount, not when a save
+  // re-renders it with the stored value. So a newly chosen Advisor (or any
+  // dropdown) snapped back to its old value right after saving, and the next
+  // save wrote that old value back over it. Calling preventDefault and starting
+  // the transition here is React's supported way to skip that reset; fields
+  // keep showing what was just saved, and on a failed save they keep what the
+  // user typed. The form keeps `action` so it still works before hydration.
+  const onSubmit = useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      submittedSeq.current = editSeq.current;
+      const formData = new FormData(event.currentTarget);
+      startTransition(() => formAction(formData));
+    },
+    [formAction]
+  );
 
   useEffect(() => {
     if (

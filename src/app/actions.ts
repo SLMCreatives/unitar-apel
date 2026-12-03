@@ -229,7 +229,8 @@ export async function saveLearner(
     // Saving is a deliberate click, so refresh everything rather than guessing
     // which pages a change touched: this purges the client cache and
     // invalidates every route, and re-renders this one into the same response
-    // so the fields come back showing exactly what was stored.
+    // so the header, badges and assignments reflect the save. The form fields
+    // themselves keep what was submitted (see LearnerEditor's onSubmit).
     revalidatePath("/", "layout");
 
     return { status: "saved", message: null, savedAt: Date.now() };
